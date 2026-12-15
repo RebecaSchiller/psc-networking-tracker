@@ -243,8 +243,8 @@ function handleAction(p) {
     } else {
       var url = "https://api.anthropic.com/v1/messages";
       var payload = JSON.stringify({
-        model: "claude-sonnet-5",
-        max_tokens: 2000,
+        model: "claude-sonnet-5-5",
+        max_tokens: 8000,
         messages: [{ role: "user", content: prompt }]
       });
       var options = {
@@ -257,8 +257,13 @@ function handleAction(p) {
       try {
         var resp = UrlFetchApp.fetch(url, options);
         var result = JSON.parse(resp.getContentText());
-        if (result.content && result.content[0]) {
-          out = { suggestion: result.content[0].text };
+        // The reply can start with a thinking block, so pick out the text blocks.
+        var text = (result.content || [])
+          .filter(function(b) { return b.type === "text"; })
+          .map(function(b) { return b.text; })
+          .join("");
+        if (text) {
+          out = { suggestion: text };
         } else if (result.error) {
           out = { error: result.error.message || "AI provider returned an error" };
         } else {
